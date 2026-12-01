@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### 🔧 Development
+- PHPStan level 9 with strict rules runs in CI (`composer analyse`).
+
 ## 2.1.0 (2026-12-01)
 
 ### ⚠️ Breaking changes (code API only, `config.yml` is unchanged)

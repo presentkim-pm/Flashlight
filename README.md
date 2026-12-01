@@ -65,6 +65,7 @@ Just holding a glowing block like `torch`, The surroundings become brighter.
 - **Development**
   - `composer install` then `composer test` runs the PHPUnit tests, which encode the packets the plugin sends with
     the real BedrockProtocol serializer.
+  - `composer analyse` runs PHPStan (level 9 with strict rules), as the CI does before the tests.
 
 ##
 

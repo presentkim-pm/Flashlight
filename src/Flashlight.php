@@ -72,6 +72,7 @@ final class Flashlight{
 
     private InventoryListener $inventoryListener;
     private InventoryListener $offHandListener;
+    /** @var \Closure(int) : void */
     private \Closure $heldIndexListener;
 
     public function __construct(

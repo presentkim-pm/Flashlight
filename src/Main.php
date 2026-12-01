@@ -27,17 +27,10 @@ declare(strict_types=1);
 
 namespace kim\present\flashlight;
 
+use kim\present\configreader\ConfigReader;
 use kim\present\flashlight\listener\EventListener;
 use kim\present\flashlight\task\FlashlightTask;
-use pocketmine\item\LegacyStringToItemParser;
-use pocketmine\item\LegacyStringToItemParserException;
-use pocketmine\item\StringToItemParser;
 use pocketmine\plugin\PluginBase;
-
-use function is_array;
-use function is_float;
-use function is_int;
-use function max;
 
 final class Main extends PluginBase{
 
@@ -49,15 +42,18 @@ final class Main extends PluginBase{
     protected function onEnable() : void{
         $this->saveDefaultConfig();
 
+        $reader = ConfigReader::fromConfig($this->getConfig());
         $this->lightLevels = new LightLevelRegistry();
-        $this->loadItemLightLevels();
+        $this->loadItemLightLevels($reader);
+        $updateDelay = $this->loadUpdateDelay($reader);
+        $reader->logWarnings($this->getLogger());
 
         $this->flashlights = new FlashlightManager($this, $this->lightLevels);
         foreach($this->getServer()->getOnlinePlayers() as $player){
             $this->flashlights->add($player);
         }
         $this->getServer()->getPluginManager()->registerEvents(new EventListener($this->flashlights), $this);
-        $this->getScheduler()->scheduleRepeatingTask(new FlashlightTask($this->flashlights), $this->loadUpdateDelay());
+        $this->getScheduler()->scheduleRepeatingTask(new FlashlightTask($this->flashlights), $updateDelay);
     }
 
     public function getLightLevelRegistry() : LightLevelRegistry{
@@ -69,36 +65,19 @@ final class Main extends PluginBase{
     }
 
     /** @return int ticks between updates */
-    private function loadUpdateDelay() : int{
-        $updateDelay = $this->getConfig()->getNested("update-delay", self::DEFAULT_UPDATE_DELAY);
-        if(!is_int($updateDelay) && !is_float($updateDelay)){
-            $this->getLogger()->warning("'update-delay' must be a number, using the default value (" . self::DEFAULT_UPDATE_DELAY . ")");
-            $updateDelay = self::DEFAULT_UPDATE_DELAY;
-        }
-        return max(1, (int) ($updateDelay * 20));
+    private function loadUpdateDelay(ConfigReader $reader) : int{
+        return $reader->ticks("update-delay", self::DEFAULT_UPDATE_DELAY, 1);
     }
 
-    private function loadItemLightLevels() : void{
-        $itemLightLevels = $this->getConfig()->getNested("item-light-levels", []);
-        if(!is_array($itemLightLevels)){
-            $this->getLogger()->warning("'item-light-levels' must be a map of item names to light levels, ignoring it");
-            return;
-        }
-        $stringToItemParser = StringToItemParser::getInstance();
-        $legacyParser = LegacyStringToItemParser::getInstance();
-        foreach($itemLightLevels as $itemString => $lightLevel){
-            $itemString = (string) $itemString;
-            if(!is_int($lightLevel)){
-                $this->getLogger()->error("Light level of '$itemString' in 'item-light-levels' must be an integer");
+    private function loadItemLightLevels(ConfigReader $reader) : void{
+        $section = $reader->section("item-light-levels");
+        foreach($section->getKeys() as $itemString){
+            $item = ConfigReader::parseItem($itemString);
+            if($item === null){
+                $section->warn($itemString, "is not a valid item name, skipping it");
                 continue;
             }
-            try{
-                $item = $stringToItemParser->parse($itemString) ?? $legacyParser->parse($itemString);
-            }catch(LegacyStringToItemParserException){
-                $this->getLogger()->error("'$itemString' in 'item-light-levels' is not a valid item name");
-                continue;
-            }
-            $this->lightLevels->set($item, $lightLevel);
+            $this->lightLevels->set($item, $section->int($itemString, 0, 0, 15));
         }
     }
 }

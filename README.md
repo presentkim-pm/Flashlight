@@ -29,6 +29,7 @@
 ![Project Preview][project-preview]
 
 :heavy_check_mark: Make glowing when holding light source!    
+:heavy_check_mark: Works with the main hand and the off hand    
 :heavy_check_mark: You can configure the update delay and item light levels in `config.yml`
 
 Just holding a glowing block like `torch`, The surroundings become brighter.
@@ -41,8 +42,8 @@ Just holding a glowing block like `torch`, The surroundings become brighter.
 ## TODO:
 
 - [ ] Supports configuration modification via command
-- [ ] Supports off-hand (left hand)
-- [ ] Supports items that do not have a block
+- [x] Supports off-hand (left hand)
+- [x] Supports items that do not have a block (set them in `item-light-levels`)
 
 ##
 
@@ -77,6 +78,25 @@ Just holding a glowing block like `torch`, The surroundings become brighter.
 |---------------------|---------|-------------------------------------------------------------------------------------------------------------------|
 | `update-delay`      | `0.25`  | Seconds between light updates. Higher = less CPU, lower = the light follows the player faster.                    |
 | `item-light-levels` | `lava_bucket: 15` | Light level (`0`-`15`) of items that are not calculated automatically, such as a lava bucket or custom items. Item names are the same as for `/give`. |
+
+##
+
+-----
+
+## For developers
+
+The plugin's objects can be reached from the plugin instance:
+
+```php
+/** @var \kim\present\flashlight\Main $plugin */
+$plugin = $server->getPluginManager()->getPlugin("Flashlight");
+
+// Give a custom item a light level (0-15)
+$plugin->getLightLevelRegistry()->set($item, 12);
+
+// The flashlight of a player, null if the player is not online
+$plugin->getFlashlightManager()->get($player)?->getLightLevel();
+```
 
 ##
 

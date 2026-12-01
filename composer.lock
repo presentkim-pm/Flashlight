@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1250f2d4e43ce9415e374052f5e8271e",
+    "content-hash": "d625ac065c73b03584dadd27fe11d24a",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -919,6 +919,48 @@
             },
             "abandoned": true,
             "time": "2023-05-22T23:43:01+00:00"
+        },
+        {
+            "name": "presentkim/config-reader",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/config-reader.git",
+                "reference": "7d49d3c8d17bec5f8a638bb5f0448e431e7732cf"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/config-reader/zipball/7d49d3c8d17bec5f8a638bb5f0448e431e7732cf",
+                "reference": "7d49d3c8d17bec5f8a638bb5f0448e431e7732cf",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\configreader\\": "src/kim/present/configreader/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Typed, validating reader for plugin config values of axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/config-reader/issues",
+                "source": "https://github.com/presentkim-pm/config-reader/tree/1.0.0"
+            },
+            "time": "2026-12-02T02:25:27+00:00"
         },
         {
             "name": "presentkim/session-utils",

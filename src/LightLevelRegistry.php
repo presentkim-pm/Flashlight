@@ -23,32 +23,36 @@
  * @noinspection PhpUnused
  */
 
+
 declare(strict_types=1);
 
-namespace kim\present\flashlight\utils;
+namespace kim\present\flashlight;
 
 use pocketmine\item\Item;
 
 use function max;
 use function min;
 
-final class LightLevelCalculator{
+/**
+ * Light level of each item, by item state ID.
+ * Items without an entry fall back to the light level of their block (a torch gives 14, an apple 0) and the result
+ * is cached, so each kind of item is calculated only once.
+ */
+final class LightLevelRegistry{
+
+    /** @var array<int, int> item state ID => light level (0-15) */
+    private array $levels = [];
 
     /**
-     * @var array                      $lightLevelMap
-     * @phpstan-var array<string, int> $lightLevelMap
-     */
-    private static array $lightLevelMap = [];
-
-    private function __construct(){}
-
-    /**
-     * Set the lighting level for a specific ID and meta directly
-     * It supports for set the light level of an item that is not automatically calculated (such as a lava bucket) or a
+     * Sets the light level of an item directly, for items whose block gives no light (such as a lava bucket) or
      * custom items.
      */
-    public static function setLightLevel(int $stateId, int $lightLevel) : void{
-        self::$lightLevelMap[$stateId] = $lightLevel;
+    public function set(Item $item, int $lightLevel) : void{
+        $this->levels[$item->getStateId()] = max(0, min(15, $lightLevel));
+    }
+
+    public function get(Item $item) : int{
+        return $this->levels[$item->getStateId()] ??= $item->getBlock()->getLightLevel();
     }
 
     /**
@@ -57,9 +61,5 @@ final class LightLevelCalculator{
      */
     public static function toLightBlockLevel(int $itemLightLevel) : int{
         return max(0, min(15, $itemLightLevel) - 1);
-    }
-
-    public static function calc(Item $item) : int{
-        return self::$lightLevelMap[$item->getStateId()] ??= $item->getBlock()->getLightLevel();
     }
 }

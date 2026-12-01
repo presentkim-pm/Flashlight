@@ -31,7 +31,6 @@ namespace kim\present\flashlight\listener;
 use kim\present\flashlight\FlashlightManager;
 use pocketmine\event\Listener;
 use pocketmine\event\player\PlayerJoinEvent;
-use pocketmine\event\player\PlayerQuitEvent;
 
 final class EventListener implements Listener{
 
@@ -40,10 +39,5 @@ final class EventListener implements Listener{
     /** @priority MONITOR */
     public function onPlayerJoin(PlayerJoinEvent $event) : void{
         $this->manager->add($event->getPlayer());
-    }
-
-    /** @priority MONITOR */
-    public function onPlayerQuit(PlayerQuitEvent $event) : void{
-        $this->manager->remove($event->getPlayer());
     }
 }

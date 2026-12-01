@@ -52,19 +52,12 @@ final class Main extends PluginBase{
         $this->lightLevels = new LightLevelRegistry();
         $this->loadItemLightLevels();
 
-        $this->flashlights = new FlashlightManager($this->lightLevels);
+        $this->flashlights = new FlashlightManager($this, $this->lightLevels);
         foreach($this->getServer()->getOnlinePlayers() as $player){
             $this->flashlights->add($player);
         }
         $this->getServer()->getPluginManager()->registerEvents(new EventListener($this->flashlights), $this);
         $this->getScheduler()->scheduleRepeatingTask(new FlashlightTask($this->flashlights), $this->loadUpdateDelay());
-    }
-
-    protected function onDisable() : void{
-        // Not set if onEnable() failed before creating it
-        if(isset($this->flashlights)){
-            $this->flashlights->closeAll();
-        }
     }
 
     public function getLightLevelRegistry() : LightLevelRegistry{

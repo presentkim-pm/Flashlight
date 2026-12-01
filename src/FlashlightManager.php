@@ -28,32 +28,36 @@ declare(strict_types=1);
 
 namespace kim\present\flashlight;
 
+use kim\present\utils\session\PlayerMap;
 use pocketmine\player\Player;
+use pocketmine\plugin\PluginBase;
 
-use function spl_object_id;
-
-/** Keeps the flashlight of every online player and updates them from one repeating task. */
+/**
+ * Keeps the flashlight of every online player and updates them from one repeating task.
+ * A flashlight is closed when its player quits or the plugin is disabled.
+ */
 final class FlashlightManager{
 
-    /** @var array<int, Flashlight> spl_object_id(Player) => Flashlight */
-    private array $flashlights = [];
+    /** @var PlayerMap<Flashlight> */
+    private PlayerMap $flashlights;
 
-    public function __construct(private readonly LightLevelRegistry $registry){}
+    public function __construct(PluginBase $plugin, private readonly LightLevelRegistry $registry){
+        $this->flashlights = new PlayerMap($plugin);
+        $this->flashlights->onRemove(static function(Player $unused, Flashlight $flashlight) : void{
+            $flashlight->close();
+        });
+    }
 
     public function add(Player $player) : void{
-        $this->flashlights[spl_object_id($player)] ??= new Flashlight($player, $this->registry);
+        $this->flashlights->getOrCreate($player, fn(Player $player) : Flashlight => new Flashlight($player, $this->registry));
     }
 
     public function remove(Player $player) : void{
-        $id = spl_object_id($player);
-        if(isset($this->flashlights[$id])){
-            $this->flashlights[$id]->close();
-            unset($this->flashlights[$id]);
-        }
+        $this->flashlights->remove($player);
     }
 
     public function get(Player $player) : ?Flashlight{
-        return $this->flashlights[spl_object_id($player)] ?? null;
+        return $this->flashlights->get($player);
     }
 
     public function updateAll() : void{
@@ -63,9 +67,6 @@ final class FlashlightManager{
     }
 
     public function closeAll() : void{
-        foreach($this->flashlights as $flashlight){
-            $flashlight->close();
-        }
-        $this->flashlights = [];
+        $this->flashlights->clear();
     }
 }

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 (unreleased)
+## 2.1.0 (2026-12-01)
 
 ### ⚠️ Breaking changes (code API only, `config.yml` is unchanged)
 - `utils\LightLevelCalculator` (static) is replaced by `LightLevelRegistry`, an instance owned by the plugin:

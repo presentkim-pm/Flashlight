@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### ♻️ Changes
+- Config values are read with [presentkim/config-reader](https://github.com/presentkim-pm/config-reader): invalid values now log a warning with the full key and fall back to the default
+- `update-delay` is rounded up to a whole tick instead of rounded down
+
 ### 🔧 Development
 - PHPStan level 9 with strict rules runs in CI (`composer analyse`).
 

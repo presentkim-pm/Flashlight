@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.1.0 (unreleased)
+
+### ⚠️ Breaking changes (code API only, `config.yml` is unchanged)
+- `utils\LightLevelCalculator` (static) is replaced by `LightLevelRegistry`, an instance owned by the plugin:
+  `Main::getLightLevelRegistry()->set($item, $level)` / `->get($item)`.
+- `FlashlightTask` is no longer created per player. The light of each player is a `Flashlight`, kept by
+  `FlashlightManager` (`Main::getFlashlightManager()`), and one `FlashlightTask` updates them all.
+
+### ⚡ Performance
+- One repeating task for the whole server instead of one task per player.
+- Only the liquid layer is sent for the light block, so moving sends 2 `UpdateBlockPacket`s instead of 4
+  (the normal layer is sent too only when the player's head is in a liquid).
+- Changes to inventory slots other than the held slot no longer trigger a light level recalculation.
+- The network IDs of the light blocks are cached.
+
+### 🐛 Fixes
+- The light block was placed at the nearest block instead of the block of the player's head (the position was rounded
+  with `+0.5` instead of floored), so it was often one block off and could end up inside a wall.
+- The light block now follows the eye height, so it stays at the head while swimming or gliding.
+- Players already online when the plugin is enabled (for example after a plugin reload) now get a flashlight.
+- The light blocks are removed when the plugin is disabled.
+- Switching the held slot is detected after the change instead of from the cancellable `PlayerItemHeldEvent`.
+- The inventory listeners are removed when the player quits.
+- No light block is sent above or below the world height.
+
 ## 2.0.0 (2026-11-27)
 
 The Poggit plugin version for the original [pmmp/PocketMine-MP](https://github.com/pmmp/PocketMine-MP) 5.x is kept on the

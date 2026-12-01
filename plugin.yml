@@ -2,7 +2,7 @@
 name: Flashlight
 main: kim\present\flashlight\Main
 src-namespace-prefix: kim\present\flashlight
-version: 2.0.0
+version: 2.1.0
 api: [ 5.51.0 ]
 author: PresentKim
 description: Make glowing when holding light source! (like torch)

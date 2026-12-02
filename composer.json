@@ -5,6 +5,7 @@
   "license": "LGPL-3.0-or-later",
   "require": {
     "php": "^8.4",
+    "presentkim/client-block-utils": "^1.0",
     "presentkim/config-reader": "^1.0",
     "presentkim/session-utils": "^2.1"
   },

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d625ac065c73b03584dadd27fe11d24a",
+    "content-hash": "45ab429381c6c873281e57acd0f618cf",
     "packages": [
         {
             "name": "adhocore/json-comment",
@@ -919,6 +919,48 @@
             },
             "abandoned": true,
             "time": "2023-05-22T23:43:01+00:00"
+        },
+        {
+            "name": "presentkim/client-block-utils",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/presentkim-pm/client-block-utils.git",
+                "reference": "77d96a462c942dcc3e6fe2960b9708a5ed2ef906"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/presentkim-pm/client-block-utils/zipball/77d96a462c942dcc3e6fe2960b9708a5ed2ef906",
+                "reference": "77d96a462c942dcc3e6fe2960b9708a5ed2ef906",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "pocketmine/pocketmine-mp": "^5.0"
+            },
+            "require-dev": {
+                "axolotl-pm/pocketmine-mp": "^5.51",
+                "phpstan/phpstan": "^2.1",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "kim\\present\\clientblockutils\\": "src/kim/present/clientblockutils/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Show blocks that only exist on the client, for one player or every viewer, on axolotl-pm/PocketMine-MP",
+            "support": {
+                "issues": "https://github.com/presentkim-pm/client-block-utils/issues",
+                "source": "https://github.com/presentkim-pm/client-block-utils/tree/1.0.0"
+            },
+            "time": "2026-12-02T02:29:50+00:00"
         },
         {
             "name": "presentkim/config-reader",

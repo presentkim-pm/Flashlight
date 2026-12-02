@@ -27,6 +27,8 @@ final class FlashlightTest extends TestCase{
 
     /** @var list<array{int, int, int, int, int}> sent packets as [x, y, z, layer, network ID] */
     private array $sent = [];
+    /** @var list<UpdateBlockPacket> sent packets */
+    private array $packets = [];
     /** @var array<string, Block> blocks of the fake world by "x:y:z", air elsewhere */
     private array $blocks = [];
     private Vector3 $playerPos;
@@ -47,9 +49,19 @@ final class FlashlightTest extends TestCase{
         $world->method('getBlockAt')->willReturnCallback(
             fn(int $x, int $y, int $z) : Block => $this->blocks["$x:$y:$z"] ?? VanillaBlocks::AIR()
         );
+        // The real blocks, as World::createBlockUpdatePackets() sends them
+        $world->method('createBlockUpdatePackets')->willReturnCallback(
+            fn(array $positions) : array => array_map(fn(Vector3 $v) : UpdateBlockPacket => UpdateBlockPacket::create(
+                BlockPosition::fromVector3($v),
+                self::id($this->blocks["{$v->getFloorX()}:{$v->getFloorY()}:{$v->getFloorZ()}"] ?? VanillaBlocks::AIR()),
+                UpdateBlockPacket::FLAG_NETWORK,
+                UpdateBlockPacket::DATA_LAYER_NORMAL
+            ), array_values($positions))
+        );
         $world->method('broadcastPacketToViewers')->willReturnCallback(
             function(Vector3 $pos, ClientboundPacket $pk) : void{
                 self::assertInstanceOf(UpdateBlockPacket::class, $pk);
+                $this->packets[] = $pk;
                 $p = $pk->blockPosition;
                 self::assertSame([$pos->getFloorX(), $pos->getFloorY(), $pos->getFloorZ()], [$p->getX(), $p->getY(), $p->getZ()]);
                 $this->sent[] = [$p->getX(), $p->getY(), $p->getZ(), $pk->dataLayerId, $pk->blockRuntimeId];
@@ -188,11 +200,12 @@ final class FlashlightTest extends TestCase{
     }
 
     public function testPacketsAreEncodable() : void{
-        $pos = new BlockPosition(10, 64, -20);
-        $packets = [
-            ...Flashlight::createLightPackets($pos, VanillaBlocks::WATER(), 13),
-            ...Flashlight::createRestorePackets($pos, VanillaBlocks::WATER(), true),
-        ];
+        $this->blocks["10:65:-21"] = VanillaBlocks::WATER();
+        $flashlight = new Flashlight($this->player, new LightLevelRegistry());
+        $this->inventory->setItemInHand(VanillaBlocks::TORCH()->asItem());
+        $flashlight->update();
+        $flashlight->close();
+        $packets = $this->packets;
         self::assertCount(4, $packets);
         foreach($packets as $pk){
             $out = new ByteBufferWriter();

@@ -5,6 +5,10 @@
 ### ♻️ Changes
 - Config values are read with [presentkim/config-reader](https://github.com/presentkim-pm/config-reader): invalid values now log a warning with the full key and fall back to the default
 - `update-delay` is rounded up to a whole tick instead of rounded down
+- The light block is shown with a [client-block-utils](https://github.com/presentkim-pm/client-block-utils) overlay, so
+  it is painted again when its chunk is sent again or the real block there changes, instead of disappearing until the
+  player moves
+- `Flashlight::createLightPackets()` and `Flashlight::createRestorePackets()` are removed; the overlay sends the packets
 
 ### 🔧 Development
 - PHPStan level 9 with strict rules runs in CI (`composer analyse`).

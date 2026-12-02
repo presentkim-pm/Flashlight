@@ -28,7 +28,9 @@ declare(strict_types=1);
 
 namespace kim\present\flashlight;
 
-use pocketmine\block\Block;
+use kim\present\clientblockutils\ClientBlockLayer;
+use kim\present\clientblockutils\ClientBlockOverlay;
+use kim\present\clientblockutils\ClientBlocks;
 use pocketmine\block\Liquid;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\inventory\CallbackInventoryListener;
@@ -36,11 +38,7 @@ use pocketmine\inventory\Inventory;
 use pocketmine\inventory\InventoryListener;
 use pocketmine\item\Item;
 use pocketmine\math\Vector3;
-use pocketmine\network\mcpe\convert\TypeConverter;
-use pocketmine\network\mcpe\protocol\types\BlockPosition;
-use pocketmine\network\mcpe\protocol\UpdateBlockPacket;
 use pocketmine\player\Player;
-use pocketmine\world\World;
 
 use function floor;
 use function max;
@@ -50,25 +48,21 @@ use function max;
  *
  * The light block is sent on the liquid layer so the real block stays as it is. When the real block is a liquid,
  * the liquid is moved to the liquid layer and the light block takes the normal layer.
+ *
+ * Every player who sees the chunk sees the light, including players who come into view later: the client block
+ * overlay paints it again when a chunk is resent or the real block changes.
  */
 final class Flashlight{
-
-    /** @var array<int, int> light level => network block ID, filled on demand */
-    private static array $lightNetworkIds = [];
-    private static ?int $airNetworkId = null;
 
     /** Whether the held items changed since the light level was last calculated */
     private bool $dirty = true;
     /** Light level of the light block, 0 when the player holds no light source */
     private int $lightLevel = 0;
 
+    /** The overlay of the world the player was last lit in, null before the first light */
+    private ?ClientBlockOverlay $overlay = null;
     /** Where the light block is now, null when there is none */
-    private ?World $world = null;
-    private int $x = 0;
-    private int $y = 0;
-    private int $z = 0;
-    /** Whether the real block there was a liquid, so the light block took its normal layer */
-    private bool $swapped = false;
+    private ?Vector3 $lightPos = null;
 
     private InventoryListener $inventoryListener;
     private InventoryListener $offHandListener;
@@ -133,7 +127,7 @@ final class Flashlight{
         $x = (int) floor($pos->x);
         $y = (int) floor($pos->y + $this->player->getEyeHeight());
         $z = (int) floor($pos->z);
-        if($this->world === $world && $this->x === $x && $this->y === $y && $this->z === $z){
+        if($this->lightPos !== null && $this->overlay?->getWorld() === $world && $this->lightPos->equals(new Vector3($x, $y, $z))){
             return;
         }
 
@@ -141,14 +135,19 @@ final class Flashlight{
         if($y < $world->getMinY() || $y >= $world->getMaxY()){
             return;
         }
-        $this->world = $world;
-        $this->x = $x;
-        $this->y = $y;
-        $this->z = $z;
+        if($this->overlay === null || $this->overlay->getWorld() !== $world){
+            $this->overlay = ClientBlocks::forWorld($world);
+        }
+        $this->lightPos = $pos = new Vector3($x, $y, $z);
 
+        $light = VanillaBlocks::LIGHT()->setLightLevel($this->lightLevel);
         $block = $world->getBlockAt($x, $y, $z);
-        $this->swapped = $block instanceof Liquid;
-        $this->broadcast(self::createLightPackets(new BlockPosition($x, $y, $z), $block, $this->lightLevel));
+        if($block instanceof Liquid){
+            // The light block takes the normal layer, the liquid moves to the liquid layer
+            $this->overlay->set($pos, $light)->set($pos, $block, ClientBlockLayer::LIQUID);
+        }else{
+            $this->overlay->set($pos, $light, ClientBlockLayer::LIQUID);
+        }
     }
 
     /** Removes the light block and the inventory listeners. */
@@ -161,76 +160,10 @@ final class Flashlight{
 
     /** Sends the real block back in place of the light block, if there is one. */
     private function restore() : void{
-        if($this->world === null){
+        if($this->lightPos === null){
             return;
         }
-        if($this->world->isLoaded()){
-            $this->broadcast(self::createRestorePackets(
-                new BlockPosition($this->x, $this->y, $this->z),
-                $this->world->getBlockAt($this->x, $this->y, $this->z),
-                $this->swapped
-            ));
-        }
-        $this->world = null;
-    }
-
-    /** @param UpdateBlockPacket[] $packets */
-    private function broadcast(array $packets) : void{
-        if($this->world === null){
-            return;
-        }
-        // The world buffers packets by chunk and sends them in one batch at the end of the tick
-        $pos = new Vector3($this->x, $this->y, $this->z);
-        foreach($packets as $packet){
-            $this->world->broadcastPacketToViewers($pos, $packet);
-        }
-    }
-
-    /**
-     * Packets that place a light block at the position, keeping the real block visible.
-     * A light block is sent on the liquid layer only, unless the real block is a liquid.
-     *
-     * @return UpdateBlockPacket[]
-     */
-    public static function createLightPackets(BlockPosition $pos, Block $realBlock, int $lightLevel) : array{
-        $lightId = self::lightNetworkId($lightLevel);
-        if($realBlock instanceof Liquid){
-            return [
-                self::createPacket($pos, $lightId, UpdateBlockPacket::DATA_LAYER_NORMAL),
-                self::createPacket($pos, self::networkId($realBlock), UpdateBlockPacket::DATA_LAYER_LIQUID),
-            ];
-        }
-        return [self::createPacket($pos, $lightId, UpdateBlockPacket::DATA_LAYER_LIQUID)];
-    }
-
-    /**
-     * Packets that remove the light block sent by {@link createLightPackets()} and show the real block again.
-     *
-     * @param bool $swapped whether the light block was sent on the normal layer (the real block was a liquid)
-     *
-     * @return UpdateBlockPacket[]
-     */
-    public static function createRestorePackets(BlockPosition $pos, Block $realBlock, bool $swapped) : array{
-        $packets = [self::createPacket($pos, self::airNetworkId(), UpdateBlockPacket::DATA_LAYER_LIQUID)];
-        if($swapped){
-            $packets[] = self::createPacket($pos, self::networkId($realBlock), UpdateBlockPacket::DATA_LAYER_NORMAL);
-        }
-        return $packets;
-    }
-
-    private static function createPacket(BlockPosition $pos, int $networkId, int $layer) : UpdateBlockPacket{
-        return UpdateBlockPacket::create($pos, $networkId, UpdateBlockPacket::FLAG_NETWORK, $layer);
-    }
-
-    private static function networkId(Block $block) : int{
-        return TypeConverter::getInstance()->getBlockTranslator()->internalIdToNetworkId($block->getStateId());
-    }
-
-    private static function lightNetworkId(int $lightLevel) : int{
-        return self::$lightNetworkIds[$lightLevel] ??= self::networkId(VanillaBlocks::LIGHT()->setLightLevel($lightLevel));
-    }
-
-    private static function airNetworkId() : int{
-        return self::$airNetworkId ??= self::networkId(VanillaBlocks::AIR());
+        $this->overlay?->remove($this->lightPos);
+        $this->lightPos = null;
     }
 }

@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace kim\present\flashlight;
 
+use kim\present\clientblockutils\ClientBlocks;
 use kim\present\configreader\ConfigReader;
 use kim\present\flashlight\listener\EventListener;
 use kim\present\flashlight\task\FlashlightTask;
@@ -48,6 +49,7 @@ final class Main extends PluginBase{
         $updateDelay = $this->loadUpdateDelay($reader);
         $reader->logWarnings($this->getLogger());
 
+        ClientBlocks::register($this);
         $this->flashlights = new FlashlightManager($this, $this->lightLevels);
         foreach($this->getServer()->getOnlinePlayers() as $player){
             $this->flashlights->add($player);
